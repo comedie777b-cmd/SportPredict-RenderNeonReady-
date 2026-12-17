@@ -275,6 +275,15 @@ const server = http.createServer(async (req, res) => {
             const data = await footballApi('fixtures', { live: 'all', timezone: 'Africa/Dakar' }, 20 * 1000);
             return send(res, 200, data);
           }
+          if (r === 'football/featured' && req.method === 'GET') {
+            const data = await footballApi('fixtures', { next: 50, timezone: 'Africa/Dakar' }, 5 * 60 * 1000);
+            const priority = new Map([[2,1],[3,2],[848,3],[39,4],[140,5],[135,6],[78,7],[61,8],[13,9],[45,10],[143,11],[253,12],[307,13],[6,14]]);
+            const rows = (data.response || []).slice().sort((a,b) => {
+              const ap=priority.get(Number(a.league&&a.league.id))||99, bp=priority.get(Number(b.league&&b.league.id))||99;
+              return ap!==bp ? ap-bp : new Date((a.fixture&&a.fixture.date)||0)-new Date((b.fixture&&b.fixture.date)||0);
+            });
+            return send(res,200,{...data,response:rows.slice(0,12),featuredCount:Math.min(rows.length,12)});
+          }
           if (r === 'football/leagues' && req.method === 'GET') {
             const search = String(url.searchParams.get('search') || '').slice(0, 60);
             const data = await footballApi('leagues', search ? { search } : { current: 'true' }, 6 * 60 * 60 * 1000);
@@ -286,6 +295,34 @@ const server = http.createServer(async (req, res) => {
             if (!/^\d+$/.test(league || '') || !/^\d{4}$/.test(season || '')) return send(res, 400, { error: 'A numeric league ID and four-digit season are required.' });
             const data = await footballApi('standings', { league, season }, 60 * 60 * 1000);
             return send(res, 200, data);
+          }
+          if (r === 'football/analysis' && req.method === 'GET') {
+            const fixtureId = url.searchParams.get('fixture');
+            if (!/^\d+$/.test(fixtureId || '')) return send(res, 400, { error: 'A valid fixture ID is required.' });
+            if (limited(ip, 'football-analysis', 12, 60000)) return send(res, 429, { error: 'Too many analysis requests. Please wait a moment.' });
+            const fixtureData = await footballApi('fixtures', { id: fixtureId, timezone: 'Africa/Dakar' }, 10 * 60 * 1000);
+            const fixture = (fixtureData.response || [])[0];
+            if (!fixture || !fixture.teams || !fixture.teams.home || !fixture.teams.away) return send(res, 404, { error: 'This fixture is not available for analysis.' });
+            const homeId = Number(fixture.teams.home.id), awayId = Number(fixture.teams.away.id);
+            const finished = x => ['FT','AET','PEN'].includes(String(x && x.fixture && x.fixture.status && x.fixture.status.short || ''));
+            const compact = x => ({ id:x.fixture && x.fixture.id, date:x.fixture && x.fixture.date, home:x.teams && x.teams.home && x.teams.home.name, away:x.teams && x.teams.away && x.teams.away.name, homeGoals:x.goals && x.goals.home, awayGoals:x.goals && x.goals.away, winner:x.teams && x.teams.home && x.teams.home.winner ? 'home' : x.teams && x.teams.away && x.teams.away.winner ? 'away' : 'draw' });
+            const [homeRes, awayRes, h2hRes, oddsRes] = await Promise.allSettled([
+              footballApi('fixtures', { team:homeId, last:5, timezone:'Africa/Dakar' }, 10 * 60 * 1000),
+              footballApi('fixtures', { team:awayId, last:5, timezone:'Africa/Dakar' }, 10 * 60 * 1000),
+              footballApi('fixtures/headtohead', { h2h:`${homeId}-${awayId}`, last:5, timezone:'Africa/Dakar' }, 30 * 60 * 1000),
+              footballApi('odds', { fixture:fixtureId }, 30 * 60 * 1000)
+            ]);
+            const recent = result => result.status === 'fulfilled' ? (result.value.response || []).filter(finished).slice(0,5).map(compact) : [];
+            const averages = (rows, teamId) => {
+              if (!rows.length) return { scored:null, conceded:null };
+              let scored=0, conceded=0;
+              for (const x of rows) { const isHome=Number(x.teams && x.teams.home && x.teams.home.id)===teamId; scored += Number(isHome?(x.goals&&x.goals.home):(x.goals&&x.goals.away))||0; conceded += Number(isHome?(x.goals&&x.goals.away):(x.goals&&x.goals.home))||0; }
+              return { scored:Math.round(scored/rows.length*100)/100, conceded:Math.round(conceded/rows.length*100)/100 };
+            };
+            const oddsRaw = oddsRes.status === 'fulfilled' ? (oddsRes.value.response || []) : [];
+            const odds = oddsRaw.slice(0,2).map(item => ({ bookmaker:item.bookmakers && item.bookmakers[0] && item.bookmakers[0].name || 'Bookmaker', markets:(item.bookmakers && item.bookmakers[0] && item.bookmakers[0].bets || []).slice(0,4).map(bet=>({ market:bet.name, outcomes:(bet.values||[]).slice(0,5).map(v=>({ name:v.value, odd:v.odd })) })) })).filter(x=>x.markets.length);
+            const homeRecent=recent(homeRes), awayRecent=recent(awayRes), h2h=h2hRes.status==='fulfilled'?(h2hRes.value.response||[]).filter(finished).slice(0,5).map(compact):[];
+            return send(res,200,{ fixture, home:{id:homeId,name:fixture.teams.home.name,recent:homeRecent,goals:averages(homeRes.status==='fulfilled'?(homeRes.value.response||[]).filter(finished).slice(0,5):[],homeId)}, away:{id:awayId,name:fixture.teams.away.name,recent:awayRecent,goals:averages(awayRes.status==='fulfilled'?(awayRes.value.response||[]).filter(finished).slice(0,5):[],awayId)},h2h,odds,availability:{homeRecent:homeRes.status==='fulfilled',awayRecent:awayRes.status==='fulfilled',h2h:h2hRes.status==='fulfilled',odds:oddsRes.status==='fulfilled' && odds.length>0},source:'API-Football',updatedAt:new Date().toISOString()});
           }
           return send(res, 404, { error: 'Football endpoint not found.' });
         } catch (err) {

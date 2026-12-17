@@ -1,36 +1,30 @@
-# SportPredict — Render + Neon + API-Football
+# SportPredict — Match Analysis Upgrade
 
-## Included
-- Existing SportPredict frontend and member/admin workflows.
-- Neon PostgreSQL persistence for members, sessions, predictions and manual payment requests.
-- API-Football integration: fixtures by date, live fixtures, leagues and standings.
-- Existing Wave / Orange Money manual payment-reference workflow and plan prices are retained.
+This package keeps the existing SportPredict app and adds a real-data Match Analysis Centre.
 
-## Deploy on Render (free web service, subject to Render free-tier limits)
-1. Push this folder to a GitHub repository.
-2. In Render, create **New → Web Service** and connect the repository.
-3. Runtime: Node. Build command: `npm install`. Start command: `npm start`.
-4. Add these Environment Variables in Render:
-   - `DATABASE_URL`: copy the **pooled** PostgreSQL connection string from Neon → project → Connect. Use the actual Neon hostname (normally ending in `.neon.tech`). Do not enter `base` or the example placeholders.
-   - `ADMIN_PASSWORD`: a unique password of at least 12 characters.
-   - `API_FOOTBALL_KEY`: your key from https://dashboard.api-football.com/.
-   - `NODE_ENV`: `production`.
-5. Deploy. Check `https://YOUR-SERVICE.onrender.com/health` for `{ "ok": true }`.
+## Added
+- “View match analysis” buttons on featured matches and the daily/live fixture list.
+- Recent five completed fixtures for both teams, when supplied by API-Football.
+- Recent win/draw/loss form and average goals scored/conceded from those matches.
+- Up to five recent head-to-head meetings, when available.
+- Odds from API-Football only when the account plan returns them.
+- Server-side caching to reduce repeat API calls and a small per-IP request limit.
+- The API key remains server-side; no key is placed in browser code.
 
-## Neon setup
-Create a Neon project/database, then copy the pooled connection string from the Connect dialog. Keep `sslmode=require` in the connection string. The app creates its tables automatically at first start.
+Missing information is displayed as unavailable. The site does not invent odds, statistics, or guaranteed predictions.
 
-## API-Football
-The key is read only by the server and is never exposed in browser JavaScript. API routes:
-- `GET /api/football/fixtures?date=YYYY-MM-DD`
-- `GET /api/football/live`
-- `GET /api/football/leagues?search=NAME`
-- `GET /api/football/standings?league=ID&season=YYYY`
+## Deploy
+1. Back up your current GitHub repository.
+2. Replace the repository files with the contents of this package, keeping the same structure: `server.js`, `package.json`, `render.yaml`, and `public/index.html`.
+3. Do not delete or change your Render environment variables. Keep `DATABASE_URL`, `ADMIN_PASSWORD`, `API_FOOTBALL_KEY`, and `NODE_ENV=production` configured in Render.
+4. Commit and push to GitHub. Render should deploy automatically if auto-deploy is enabled.
+5. After deployment, open your site and click **View match analysis** on an upcoming fixture.
+6. If analysis is unavailable, check Render logs and your API-Football plan/quota. Odds and some competitions may not be included in every plan.
 
-API-Football usage depends on your subscription quota and competition coverage.
+## New backend route
+`GET /api/football/analysis?fixture=FIXTURE_ID`
 
-## Notes
-- Render free services may sleep after inactivity and take time to wake up. Free-tier availability and limits can change.
-- Neon free plans may suspend/scale down inactive compute; first request may take longer.
-- Do not upload `.env` or expose database/API credentials in GitHub or screenshots.
-- Manual payments are not automatically verified. Admin approval is still required to activate Premium.
+The route requests the fixture, recent team fixtures, head-to-head data, and odds. Results are cached in server memory (10–30 minutes). First-time analysis of a match can use several API requests, so avoid repeatedly opening many matches if your daily API quota is small.
+
+## Existing configuration
+The existing Neon database, membership, admin, Wave/Orange Money manual payment flow, featured matches, fixtures, live scores, standings, and bottom Adsterra placement are retained. No API keys or database passwords are included in this ZIP.
