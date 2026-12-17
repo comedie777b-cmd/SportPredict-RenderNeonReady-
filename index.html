@@ -182,9 +182,42 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}
 </section>
 <div class="ad-slot" id="adsterra-bottom" aria-label="Sponsored advertisement">
   <div class="ad-label">Sponsored</div>
-  <script async data-cfasync="false" src="https://bauval.org/21/b2ab14d48be63520f07bd397128e14da"></script>
   <div id="container-b2ab14d48be63520f07bd397128e14da"></div>
 </div>
+<script>
+// Load the Adsterra unit only when the visitor scrolls near the bottom ad slot.
+// This prevents this page's ad tag from loading during the initial homepage view.
+(function(){
+  const slot=document.getElementById('adsterra-bottom');
+  if(!slot)return;
+  let loaded=false;
+  function loadBottomAd(){
+    if(loaded)return;
+    loaded=true;
+    const script=document.createElement('script');
+    script.async=true;
+    script.setAttribute('data-cfasync','false');
+    script.src='https://bauval.org/21/b2ab14d48be63520f07bd397128e14da';
+    document.body.appendChild(script);
+  }
+  if('IntersectionObserver' in window){
+    const observer=new IntersectionObserver(entries=>{
+      if(entries.some(entry=>entry.isIntersecting)){
+        loadBottomAd();
+        observer.disconnect();
+      }
+    },{rootMargin:'350px 0px'});
+    observer.observe(slot);
+  }else{
+    window.addEventListener('scroll',function(){
+      if(slot.getBoundingClientRect().top<window.innerHeight+350){
+        loadBottomAd();
+        window.removeEventListener('scroll',arguments.callee);
+      }
+    },{passive:true});
+  }
+})();
+</script>
 <footer class="footer"><span>© <span id="year"></span> SportPredict</span><span>Football insights • Results tracked transparently</span></footer>
 </div><script>
 const $=id=>document.getElementById(id);let me=null,admin=false;
