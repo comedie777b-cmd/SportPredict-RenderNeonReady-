@@ -10,7 +10,7 @@
 html{scroll-behavior:smooth}
 body{margin:0;background:radial-gradient(ellipse at 8% -15%,rgba(184,238,98,.09),transparent 34%),var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
 button,input,select,textarea{font:inherit}button{cursor:pointer}
-.shell{max-width:1320px;margin:auto;padding:0 24px}
+.shell{max-width:1080px;margin:auto;padding:0 20px}
 .top{height:76px;display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(8,13,20,.94);backdrop-filter:blur(16px);z-index:20}
 .brand{display:flex;align-items:center;gap:11px;font-weight:900;letter-spacing:.045em;font-size:18px}
 .logo{width:40px;height:40px;border-radius:13px;background:var(--green);color:#10160b;display:grid;place-items:center;font-size:22px;box-shadow:0 7px 22px rgba(184,238,98,.16)}
@@ -44,8 +44,9 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}
 .section-head h2{font-size:17px;margin:0;letter-spacing:-.02em}
 .section-head h3{margin:0}
 .muted{color:var(--muted)}
-.feed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.match{padding:14px;min-width:0;transition:border-color .15s,transform .15s}
+.feed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pager{display:flex;align-items:center;justify-content:center;gap:12px;margin:14px 0 6px}.pager .muted{font-size:11px}
+.match{padding:11px;min-width:0;transition:border-color .15s,transform .15s}
 .match:hover{border-color:#526b46;transform:translateY(-1px)}
 .matchtop{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:11px}
 .league{color:#d4dfeb;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -64,8 +65,8 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.full{width:100%}.hidden{display:none!important}
 .notice{padding:10px 12px;border-radius:9px;background:#17251a;color:#d1f5a4;font-size:13px;margin:10px 0}.error{background:#30181d;color:#ffabb4}
 .layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,.9fr);gap:14px}.admin-list{display:grid;gap:9px}.admin-item{padding:12px;background:#0b1118;border:1px solid var(--line);border-radius:10px}.admin-item small{color:var(--muted)}.admin-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
-.ad-slot{display:none;min-height:0;margin:12px 0;text-align:center;border:1px dashed rgba(150,166,184,.18);border-radius:12px;padding:8px;background:rgba(255,255,255,.015);overflow:hidden}
-.ad-slot.has-ad{display:block;min-height:90px;max-width:100%}.ad-slot.has-ad iframe{max-width:100%}.ad-label{font-size:9px;letter-spacing:.14em;color:#77879a;text-transform:uppercase;margin-bottom:5px}
+.ad-slot{display:none;min-height:0;margin:8px auto 12px;text-align:center;border:0;border-radius:0;padding:2px 0;background:transparent;overflow:hidden;max-width:728px}
+.ad-slot.has-ad{display:block;min-height:90px;max-width:100%}.ad-slot.has-ad iframe{max-width:100%}.ad-label{font-size:8px;letter-spacing:.10em;color:#687789;text-transform:uppercase;margin-bottom:2px}
 .footer{border-top:1px solid var(--line);margin-top:28px;padding:18px 0;color:var(--muted);font-size:11px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 @media(max-width:900px){.feed{grid-template-columns:1fr}.layout{grid-template-columns:1fr}}
 @media(max-width:650px){.shell{padding:0 14px}.top{height:66px}.brand{font-size:16px}.logo{width:36px;height:36px}.top .nav .btn.ghost:last-child{display:none}.page-intro{padding:18px 0 13px;align-items:flex-start}.page-intro p{font-size:12px}.searchbar{display:block}.searchbar .btn{margin-top:8px;width:100%}.stats{grid-template-columns:repeat(2,1fr);gap:7px}.stat{padding:10px}.stat strong{font-size:19px}.panel{padding:14px}.match{padding:12px}.teams{margin:11px 0}.team{font-size:13px}.row2{grid-template-columns:1fr}.app-nav{margin:0 -14px;padding:10px 14px}.app-nav .btn{font-size:12px}}
@@ -109,6 +110,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}
     <div class="section-head"><h2 id="match-heading">Today's matches</h2><span class="muted" id="match-count"></span></div>
     <section id="football-center">
       <div id="football-feed" class="feed"><div class="muted">Loading football fixtures…</div></div>
+      <div class="pager" id="football-pager"></div>
       <div class="muted" style="font-size:10px;margin-top:12px">Fixtures and scores provided by API-Football. Coverage depends on competition availability and your API plan.</div>
     </section>
   </section>
@@ -125,6 +127,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}
     </section>
     <div class="section-head"><h2>Latest predictions</h2><span class="muted" id="feed-count"></span></div>
     <div id="feed" class="feed"><div class="panel">Loading predictions…</div></div>
+    <div class="pager" id="prediction-pager"></div>
   </section>
 
   <section id="standings-view" class="hidden">
@@ -181,15 +184,20 @@ async function updatePaymentInstructions(){
 }
 function date(v){return v?new Date(v).toLocaleString(): 'Kickoff to be confirmed'}
 function footballDateOffset(days){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Dakar',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const values=Object.fromEntries(parts.map(p=>[p.type,p.value]));const d=new Date(Date.UTC(Number(values.year),Number(values.month)-1,Number(values.day)+days));return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`}
-let currentFootballMode='today',footballItems=[];
+let currentFootballMode='today',footballItems=[],footballPage=1;
+const PAGE_SIZE=8;
 function renderFootballFixtures(items){
+  footballPage=1;
   footballItems=items||[];
   const root=$('football-feed'),query=($('football-search')?.value||'').trim().toLowerCase();
   const filtered=footballItems.filter(x=>{const t=x.teams||{},l=x.league||{};const hay=[t.home?.name,t.away?.name,l.name,l.country].join(' ').toLowerCase();return !query||hay.includes(query)});
   $('match-count').textContent=filtered.length+' matches';
-  if(!filtered.length){root.innerHTML='<div class="panel muted" style="grid-column:1/-1">No matches found. Try another team, league or date.</div>';return}
-  root.innerHTML=filtered.map(x=>{const f=x.fixture||{},t=x.teams||{},g=x.goals||{},l=x.league||{},status=f.status||{};const home=t.home||{},away=t.away||{};const live=['1H','HT','2H','ET','BT','P','LIVE'].includes(status.short);const score=(g.home==null&&g.away==null)?'VS':`${g.home} - ${g.away}`;const kick=f.date?new Date(f.date).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'';return `<article class="match"><div class="matchtop"><span class="league">${esc(l.name||'Football')} · ${esc(l.country||'')}</span><span>${esc(kick)}</span></div><div class="teams"><div class="team">${home.logo?`<img src="${esc(home.logo)}" alt="" style="width:20px;height:20px;vertical-align:middle;object-fit:contain;margin-right:5px">`:''}${esc(home.name||'Home')}</div><div class="vs">${esc(score)}</div><div class="team">${away.logo?`<img src="${esc(away.logo)}" alt="" style="width:20px;height:20px;vertical-align:middle;object-fit:contain;margin-right:5px">`:''}${esc(away.name||'Away')}</div></div><div class="matchtop"><span>${esc(status.long||status.short||'Scheduled')}</span><span>${live?'<b style="color:var(--red)">● LIVE</b>':esc(l.round||'')}</span></div></article>`}).join('');
+  if(!filtered.length){root.innerHTML='<div class="panel muted" style="grid-column:1/-1">No matches found. Try another team, league or date.</div>'; $('football-pager').innerHTML=''; return}
+  const visible=filtered.slice(0,footballPage*PAGE_SIZE);
+  root.innerHTML=visible.map(x=>{const f=x.fixture||{},t=x.teams||{},g=x.goals||{},l=x.league||{},status=f.status||{};const home=t.home||{},away=t.away||{};const live=['1H','HT','2H','ET','BT','P','LIVE'].includes(status.short);const score=(g.home==null&&g.away==null)?'VS':`${g.home} - ${g.away}`;const kick=f.date?new Date(f.date).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'';return `<article class="match"><div class="matchtop"><span class="league">${esc(l.name||'Football')} · ${esc(l.country||'')}</span><span>${esc(kick)}</span></div><div class="teams"><div class="team">${home.logo?`<img src="${esc(home.logo)}" alt="" style="width:20px;height:20px;vertical-align:middle;object-fit:contain;margin-right:5px">`:''}${esc(home.name||'Home')}</div><div class="vs">${esc(score)}</div><div class="team">${away.logo?`<img src="${esc(away.logo)}" alt="" style="width:20px;height:20px;vertical-align:middle;object-fit:contain;margin-right:5px">`:''}${esc(away.name||'Away')}</div></div><div class="matchtop"><span>${esc(status.long||status.short||'Scheduled')}</span><span>${live?'<b style="color:var(--red)">● LIVE</b>':esc(l.round||'')}</span></div></article>`}).join('');
+  $('football-pager').innerHTML=`<span class="muted">Showing ${visible.length} of ${filtered.length}</span>${visible.length<filtered.length?'<button class="btn" onclick="showMoreFootball()">Show more matches</button>':''}`;
 }
+function showMoreFootball(){footballPage++;renderFootballFixtures(footballItems);}
 function setFootballMode(mode,button){
   currentFootballMode=mode;
   document.querySelectorAll('#match-filters [data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));
@@ -216,14 +224,22 @@ async function loadFootballStandings(){
 }
 async function load(){try{const [st,pr,m]=await Promise.all([api('stats'),api('predictions'),api('me')]);$('s-total').textContent=st.total;$('s-rate').textContent=st.rate==null?'—':st.rate+'%';$('s-wins').textContent=st.wins;$('s-settled').textContent=st.settled;me=m.user;admin=m.admin;renderAccount();renderFeed(pr.predictions);if(location.hash==='#admin')showAdmin()}catch(e){$('feed').innerHTML='<div class="panel">Could not load data. '+esc(e.message)+'</div>'}}
 function renderAccount(){if(me){$('auth-panel').classList.add('hidden');$('account-panel').classList.remove('hidden');$('account-info').innerHTML='<b>'+esc(me.name)+'</b><br>'+esc(me.phone)+'<br>Status: <b>'+esc(me.status)+'</b>'+(me.status==='trial'?'<br>Trial active':'')}else{$('auth-panel').classList.remove('hidden');$('account-panel').classList.add('hidden')}}
-let predictionItems=[];
+let predictionItems=[],predictionPage=1;
+function predictionCard(p){return `<article class="match"><div class="matchtop"><span class="league">${esc(p.sport)} ${p.league?'· '+esc(p.league):''}</span><span>${esc(date(p.kickoff))}</span></div><div class="teams"><div class="team" style="grid-column:1/-1">${esc(p.match)}</div></div><div class="pickrow"><div><div class="muted" style="font-size:10px">PREDICTION</div><div class="pick">${p.locked?'🔒 Premium pick':esc(p.pick||'Pick hidden')}</div></div><div style="text-align:right"><span class="tag ${p.result==='win'?'win':p.result==='loss'?'loss':p.locked?'lock':''}">${esc((p.result||'pending').toUpperCase())}</span><div class="muted" style="font-size:10px;margin-top:5px">${p.odds?'Odds '+esc(p.odds):''} ${p.confidence?'· '+esc(p.confidence)+'% confidence':''}</div></div></div>${p.note&&!p.locked?'<p>'+esc(p.note)+'</p>':''}</article>`}
 function renderFeed(items){
+  predictionPage=1;
   predictionItems=items||[];
+  renderPredictionPage();
+}
+function renderPredictionPage(){
   const q=($('prediction-search')?.value||'').trim().toLowerCase();
   const filtered=predictionItems.filter(p=>[p.match,p.league,p.sport,p.pick].join(' ').toLowerCase().includes(q));
   $('feed-count').textContent=filtered.length+' predictions';
-  $('feed').innerHTML=filtered.length?filtered.map(p=>`<article class="match"><div class="matchtop"><span class="league">${esc(p.sport)} ${p.league?'· '+esc(p.league):''}</span><span>${esc(date(p.kickoff))}</span></div><div class="teams"><div class="team" style="grid-column:1/-1">${esc(p.match)}</div></div><div class="pickrow"><div><div class="muted" style="font-size:10px">PREDICTION</div><div class="pick">${p.locked?'🔒 Premium pick':esc(p.pick||'Pick hidden')}</div></div><div style="text-align:right"><span class="tag ${p.result==='win'?'win':p.result==='loss'?'loss':p.locked?'lock':''}">${esc((p.result||'pending').toUpperCase())}</span><div class="muted" style="font-size:10px;margin-top:5px">${p.odds?'Odds '+esc(p.odds):''} ${p.confidence?'· '+esc(p.confidence)+'% confidence':''}</div></div></div>${p.note&&!p.locked?'<p>'+esc(p.note)+'</p>':''}</article>`).join(''):'<div class="panel muted" style="grid-column:1/-1">No predictions match your search.</div>';
+  const visible=filtered.slice(0,predictionPage*PAGE_SIZE);
+  $('feed').innerHTML=filtered.length?visible.map(predictionCard).join(''):'<div class="panel muted" style="grid-column:1/-1">No predictions match your search.</div>';
+  $('prediction-pager').innerHTML=filtered.length?`<span class="muted">Showing ${visible.length} of ${filtered.length}</span>${visible.length<filtered.length?'<button class="btn" onclick="showMorePredictions()">Show more predictions</button>':''}`:'';
 }
+function showMorePredictions(){predictionPage++;renderPredictionPage();}
 function showView(view){
   const views={matches:'matches-view',predictions:'predictions-view',standings:'standings-view',premium:'premium-view',account:'account-view'};
   Object.entries(views).forEach(([key,id])=>$(id).classList.toggle('hidden',key!==view));
